@@ -2942,3 +2942,12 @@ checked for no reset after -m setting.
 
 (The above changes were included in official LBNL patch
 release 6.0.3)
+
+Taoning Wang fixed some calibration errors in genssky and gensdaymtx
+discovered by Nima Forouzandeh.
+
+Fixed minor inclusion issue with files to separate in BSDF standalone
+library.
+
+(The above changes were included in official LBNL patch
+release 6.0.4)
