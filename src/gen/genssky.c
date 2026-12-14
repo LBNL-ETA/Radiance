@@ -218,6 +218,22 @@ wmean
 	return (a * x + b * y) / (a + b);
 }
 
+/* Photopic luminance/illuminance from an ascending-wavelength (380-780 nm) */
+/* spectrum in Radiance SCOLOR units (spectral value * WVLSPAN). */
+static double
+asc_photopic
+(
+	const double spec[NSSAMP]
+)
+{
+	SCOLOR scol;
+	int l;
+	for (l = 0; l < NSSAMP; ++l) {
+		scol[NSSAMP - 1 - l] = (COLORV)spec[l];
+	}
+	return WHTEFFICACY * scolor2photopic(scol, NSSAMP, WLPART);
+}
+
 static double
 get_overcast_zenith_brightness
 (
@@ -379,30 +395,20 @@ gen_spect_sky
 	double overcast_zenithbr = get_overcast_zenith_brightness(sundir);
 	double overcast_grndbr = overcast_zenithbr * GNORM;
 
-	double dif_ratio = 1;
-	if (difhor > 0) {
-		DATARRAY *indirect_irradiance_clear =
-			get_indirect_irradiance(irrad_clear, radius, sun_ct);
-		double overcast_ghi = overcast_zenithbr * 7.0 * PI / 9.0;
-		double diffuse_irradiance = 0;
-		int l;
-		for (l = 0; l < NSSAMP; ++l) {
-			diffuse_irradiance +=
-				indirect_irradiance_clear->arr.d[l] * 20;                                                                 /* 20nm interval */
-		}
-		free(indirect_irradiance_clear);
-		diffuse_irradiance =
-			wmean2(diffuse_irradiance, overcast_ghi, cloud_cover);
-		if (diffuse_irradiance > 0) {
-			dif_ratio =
-				difhor / WHTEFFICACY / diffuse_irradiance / 1.15;                                                                 /* fudge */
-		}
+	float *skybuf = (float *)malloc((size_t)xres * yres * NSSAMP * sizeof(float));
+	if (!skybuf) {
+		fprintf(stderr, "Out of memory allocating sky buffer\n");
+		fclose(skyfp);
+		return 0;
 	}
+	const double dlam = PI / (yres - 1.0);
+	const double dphi = 2.0 * PI / (xres - 1.0);
+	double diffuse_spec[NSSAMP] = {0};
+
 	int i, j, k;
 	for (j = 0; j < yres; ++j) {
 		for (i = 0; i < xres; ++i) {
 			SCOLOR radiance = {0};
-			SCOLR sky_sclr = {0};
 
 			float px = i / (xres - 1.0);
 			float py = j / (yres - 1.0);
@@ -459,16 +465,41 @@ gen_spect_sky
 				}
 			}
 
-			for (k = 0; k < NSSAMP; ++k) {
-				radiance[k] *= dif_ratio;
+			if (rdir[2] > 0) {
+				double wphi = (i == 0 || i == xres - 1) ? 0.5 : 1.0;
+				double w = wphi * rdir[2] * cos(lambda) * dlam * dphi;
+				for (k = 0; k < NSSAMP; ++k) {
+					diffuse_spec[k] += radiance[k] * w;
+				}
 			}
 
-			reverse_array_float(radiance, NSSAMP);
+			float *dst = skybuf + ((size_t)j * xres + i) * NSSAMP;
+			for (k = 0; k < NSSAMP; ++k) {
+				dst[k] = radiance[k];
+			}
+		}
+	}
 
+	double dif_ratio = 1.;
+	if (difhor >= 0) {
+		double diffuse_illum = asc_photopic(diffuse_spec);
+		dif_ratio = (diffuse_illum > 0) ? (difhor / diffuse_illum) : 0.;
+	}
+
+	for (j = 0; j < yres; ++j) {
+		for (i = 0; i < xres; ++i) {
+			SCOLOR radiance = {0};
+			SCOLR sky_sclr = {0};
+			const float *src = skybuf + ((size_t)j * xres + i) * NSSAMP;
+			for (k = 0; k < NSSAMP; ++k) {
+				radiance[k] = src[k] * dif_ratio;
+			}
+			reverse_array_float(radiance, NSSAMP);
 			scolor2scolr(sky_sclr, radiance, NSSAMP);
 			putbinary(sky_sclr, LSCOLR, 1, skyfp);
 		}
 	}
+	free(skybuf);
 	fclose(skyfp);
 
 	/* Get solar radiance */
@@ -496,12 +527,17 @@ gen_spect_sky
 		sum += sun_radiance[i];
 	}
 	double mean = sum / NSSAMP;
-	for (i = 0; i < NSSAMP; ++i) {
-		sun_radiance[i] /= mean;
-	}
 	double intensity = mean * WVLSPAN;
-	if (dirnorm > 0) {
-		intensity = dirnorm / SOLOMG / WHTEFFICACY;
+	if (mean > 0) {
+		for (i = 0; i < NSSAMP; ++i) {
+			sun_radiance[i] /= mean;
+		}
+		if (dirnorm >= 0) {
+			double sun_eff = asc_photopic(sun_radiance);
+			intensity = (sun_eff > 0) ? (dirnorm / (SOLOMG * sun_eff)) : 0.;
+		}
+	} else {
+		intensity = 0.;
 	}
 
 	write_rad(sun_radiance, intensity, sundir, ddir, skyfile);
@@ -663,8 +699,8 @@ main
 	char lstag[3];
 	char *ddir = ".";
 	int i;
-	double dirnorm = 0;                 /* direct normal illuminance */
-	double difhor = 0;                 /* diffuse horizontal illuminance */
+	double dirnorm = -1.0;              /* direct normal illuminance */
+	double difhor = -1.0;               /* diffuse horizontal illuminance */
 
 	fixargv0(argv[0]);
 	if (argc == 2 && !strcmp(argv[1], "-defaults")) {

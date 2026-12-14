@@ -120,6 +120,22 @@ wmean
 	return (a * x + b * y) / (a + b);
 }
 
+/* Photopic luminance/illuminance from an ascending-wavelength (380-780 nm) */
+/* spectrum in Radiance SCOLOR units (spectral value * WVLSPAN). */
+static double
+asc_photopic
+(
+	const double spec[NSSAMP]
+)
+{
+	SCOLOR scol;
+	int l;
+	for (l = 0; l < NSSAMP; ++l) {
+		scol[NSSAMP - 1 - l] = (COLORV)spec[l];
+	}
+	return WHTEFFICACY * scolor2photopic(scol, NSSAMP, WLPART);
+}
+
 static int
 make_directory
 (
@@ -450,23 +466,16 @@ add_direct
 			sun_radiance[l] = wmean2(sun_radiance[l], D6415[l] * skybr / WVLSPAN, ccover);
 		}
 	}
-	/* Normalize */
-	double sum = 0.0;
+	/* Convert to Radiance SCOLOR units and calibrate */
 	for (i = 0; i < NSSAMP; ++i) {
-		sum += sun_radiance[i];
+		sun_radiance[i] *= WVLSPAN;
 	}
-	double mean = sum / NSSAMP;
-
-	double intensity = mean * WVLSPAN;
 	if (dirnorm >= 0) {
-		intensity = dirnorm / SOLOMG / WHTEFFICACY;
-	}
-	double dir_ratio = 1.;
-	if (mean > 0) {
-		dir_ratio = intensity / mean;
-	}
-	for (i = 0; i < NSSAMP; ++i) {
-		sun_radiance[i] *= dir_ratio;
+		double sun_lum = asc_photopic(sun_radiance);
+		double dir_ratio = (sun_lum > 0) ? (dirnorm / (SOLOMG * sun_lum)) : 0.;
+		for (i = 0; i < NSSAMP; ++i) {
+			sun_radiance[i] *= dir_ratio;
+		}
 	}
 
 	/* weight by proximity */
@@ -493,7 +502,6 @@ calc_sky_patch_radiance
 	DATARRAY *scat1m,
 	DATARRAY *irrad_clear,
 	double ccover,
-	double dif_ratio,
 	double overcast_zenithbr,
 	FVECT view_point,
 	float *parr
@@ -520,11 +528,6 @@ calc_sky_patch_radiance
 			for (k = 0; k < NSSAMP; ++k) {
 				sky_radiance[k] = wmean2(sky_radiance[k], skybr * D6415[k], ccover);
 			}
-		}
-
-		/* calibration */
-		for (k = 0; k < NSSAMP; ++k) {
-			sky_radiance[k] *= dif_ratio;
 		}
 
 		for (k = 0; k < NSSAMP; ++k) {
@@ -571,23 +574,6 @@ compute_sky
 
 	double overcast_zenithbr = get_overcast_zenith_brightness(sundir);
 
-	/* diffuse calibration factor */
-	double dif_ratio = 1;
-	if (difhor >= 0) {
-		DATARRAY *indirect_irradiance_clear = get_indirect_irradiance(irrad, radius, sun_ct);
-		double overcast_ghi = overcast_zenithbr * 7.0 * PI / 9.0;
-		double diffuse_irradiance = 0;
-		int l;
-		for (l = 0; l < NSSAMP; ++l) {
-			diffuse_irradiance += indirect_irradiance_clear->arr.d[l] * 20;              /* 20nm interval */
-		}
-		/* free(indirect_irradiance_clear); */
-		diffuse_irradiance = wmean2(diffuse_irradiance, overcast_ghi, ccover);
-		if (diffuse_irradiance > 0) {
-			dif_ratio = difhor / WHTEFFICACY / diffuse_irradiance / 1.15;                  /* fudge */
-		}
-	}
-
 	/* Compute ground radiance (include solar contribution if any) */
 	get_ground_radiance(tau, scat, scat1m, irrad, view_point, rdir_grnd, radius,
 						mu_grnd, sun_ct, nu_grnd, grefl, sundir, parr);
@@ -595,7 +581,26 @@ compute_sky
 	for (j = 0; j < NSSAMP; j++) {
 		parr[j] *= WVLSPAN;
 	}
-	calc_sky_patch_radiance(scat, scat1m, irrad, ccover, dif_ratio, overcast_zenithbr, view_point, parr);
+	calc_sky_patch_radiance(scat, scat1m, irrad, ccover, overcast_zenithbr, view_point, parr);
+
+	/* Calibrate sky patches to target diffuse horizontal illuminance */
+	if (difhor >= 0) {
+		double diffuse_spec[NSSAMP] = {0};
+		int i, k;
+		for (i = 1; i < nskypatch; i++) {
+			double w = sin(rh_palt[i]) * rh_dom[i];
+			for (k = 0; k < NSSAMP; k++) {
+				diffuse_spec[k] += parr[NSSAMP * i + k] * w;
+			}
+		}
+		double diffuse_illum = asc_photopic(diffuse_spec);
+		double dif_ratio = (diffuse_illum > 0) ? (difhor / diffuse_illum) : 0.;
+		for (i = 1; i < nskypatch; i++) {
+			for (k = 0; k < NSSAMP; k++) {
+				parr[NSSAMP * i + k] *= dif_ratio;
+			}
+		}
+	}
 }
 
 int
