@@ -278,9 +278,10 @@ jobs:
           name: Radiance_Windows_both
 
       - name: unzip artifacts
+        shell: pwsh
         run: |
-          unzip Radiance_Windows_both.zip
-          unzip WindowsBuild/Radiance_Windows.zip
+          Expand-Archive -Path Radiance_Windows_both.zip -DestinationPath . -Force
+          Expand-Archive -Path WindowsBuild/Radiance_Windows.zip -DestinationPath . -Force
 
       - name: Display structure of downloaded files
         run: ls -R
@@ -383,9 +384,10 @@ jobs:
           name: Radiance_Windows_both
 
       - name: unzip artifacts
+        shell: pwsh
         run: |
-          unzip Radiance_Windows_both.zip
-          unzip WindowsBuild/Radiance_Windows.zip
+          Expand-Archive -Path Radiance_Windows_both.zip -DestinationPath . -Force
+          Expand-Archive -Path WindowsBuild/Radiance_Windows.zip -DestinationPath . -Force
 
       - name: Display structure of downloaded files
         run: ls -R
@@ -434,9 +436,10 @@ jobs:
           name: Radiance_Windows_both
 
       - name: unzip artifacts
+        shell: pwsh
         run: |
-          unzip Radiance_Windows_both.zip
-          unzip WindowsBuild/Radiance_Windows.zip
+          Expand-Archive -Path Radiance_Windows_both.zip -DestinationPath . -Force
+          Expand-Archive -Path WindowsBuild/Radiance_Windows.zip -DestinationPath . -Force
 
       - name: Display structure of downloaded files
         run: ls -R
@@ -485,9 +488,10 @@ jobs:
           name: Radiance_Windows_both
 
       - name: unzip artifacts
+        shell: pwsh
         run: |
-          unzip Radiance_Windows_both.zip
-          unzip WindowsBuild/Radiance_Windows.zip
+          Expand-Archive -Path Radiance_Windows_both.zip -DestinationPath . -Force
+          Expand-Archive -Path WindowsBuild/Radiance_Windows.zip -DestinationPath . -Force
 
       - name: Display structure of downloaded files
         run: ls -R
