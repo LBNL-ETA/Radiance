@@ -1,7 +1,7 @@
 		RCSid "$Id$"
 
 Hello and welcome to the Radiance synthetic imaging system.  This is
-the twenty-sixth release, Version 6.0, and it includes all source files
+the twenty-seventh release, Version 6.1, and it includes all source files
 for local compilation with a standard C compiler.  To find out what's
 new in this release, check the text file "doc/notes/ReleaseNotes".
 
@@ -127,7 +127,7 @@ search on "Tcl/Tk" or go to "http://www.scriptics.com/software/tcltk/".)
 
 +++++++++++++++++ COPYRIGHT NOTICE +++++++++++++++++
 
-Radiance v6.0 Copyright (c) 1990 to 2026, The Regents of the University of 
+Radiance v6.1 Copyright (c) 1990 to 2027, The Regents of the University of 
 California, through Lawrence Berkeley National Laboratory (subject to receipt 
 of any required approvals from the U.S. Dept. of Energy).  All rights reserved.
 
