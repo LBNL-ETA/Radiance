@@ -1,5 +1,5 @@
 #ifndef lint
-static const char RCSid[] = "$Id: objtriangulate.c,v 2.3 2024/02/13 21:06:00 greg Exp $";
+static const char RCSid[] = "$Id$";
 #endif
 /*
  * Turn all faces with > 3 sides to triangles in Wavefront .OBJ scene
@@ -8,7 +8,6 @@ static const char RCSid[] = "$Id: objtriangulate.c,v 2.3 2024/02/13 21:06:00 gre
 #include "copyright.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include "rterror.h"
 #include "objutil.h"
 #include "triangulate.h"

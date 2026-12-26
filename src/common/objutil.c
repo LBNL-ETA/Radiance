@@ -1,5 +1,5 @@
 #ifndef lint
-static const char RCSid[] = "$Id: objutil.c,v 2.22 2023/09/26 00:14:02 greg Exp $";
+static const char RCSid[] = "$Id$";
 #endif
 /*
  *  Basic .OBJ scene handling routines.
@@ -7,7 +7,6 @@ static const char RCSid[] = "$Id: objutil.c,v 2.22 2023/09/26 00:14:02 greg Exp 
  *  Created by Greg Ward on Wed Feb 11 2004.
  */
 
-#include <stdlib.h>
 #include <ctype.h>
 #include "rtio.h"
 #include "rtmath.h"

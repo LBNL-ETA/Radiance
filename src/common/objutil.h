@@ -1,4 +1,4 @@
-/* RCSid $Id: objutil.h,v 2.18 2022/03/14 19:51:19 greg Exp $ */
+/* RCSid $Id$ */
 /*
  *  Declarations for .OBJ file utility
  *
@@ -9,6 +9,8 @@
 
 #ifndef _OBJUTIL_H_
 #define _OBJUTIL_H_
+
+#include "rtmisc.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -202,11 +204,6 @@ extern int	findName(const char *nm, const char **nmlist, int n);
 
 /* Verbose mode global */
 extern int      verbose;
-
-extern void	*emalloc(unsigned int n);
-extern void	*ecalloc(unsigned int ne, unsigned int n);
-extern void	*erealloc(void *ptr, unsigned int n);
-extern void	efree(void *ptr);
 
 #define getGroupID(sc,nm)	findName(nm, (const char **)(sc)->grpname, (sc)->ngrps)
 #define getMaterialID(sc,nm)	findName(nm, (const char **)(sc)->matname, (sc)->nmats)
