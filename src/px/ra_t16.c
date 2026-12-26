@@ -1,5 +1,5 @@
 #ifndef lint
-static const char	RCSid[] = "$Id: ra_t16.c,v 2.12 2025/06/07 05:09:46 greg Exp $";
+static const char	RCSid[] = "$Id$";
 #endif
 /*
  *  ra_t16.c - program to convert between RADIANCE and
@@ -20,7 +20,7 @@ static const char	RCSid[] = "$Id: ra_t16.c,v 2.12 2025/06/07 05:09:46 greg Exp $
 #define  goodpic(h)	(((h)->dataType==IM_RGB || (h)->dataType==IM_CRGB) \
 				&& ((h)->dataBits==16 || (h)->dataBits==24))
 
-#define  taralloc(h)	(unsigned char *)emalloc((h)->x*(h)->y*(h)->dataBits/8)
+#define  taralloc(h)	(unsigned char *)emalloc((h)->dataBits/8*(size_t)(h)->x*(h)->y)
 
 #define  readtarga(h,d,f)	((h)->dataBits==16 ? \
 			readt16(h,(unsigned short*)d,f) : readt24(h,d,f))
@@ -124,6 +124,10 @@ main(int  argc, char  *argv[])
 		head.XOffset = 0;
 		head.YOffset = 0;
 		head.imType = 0;
+					/* unused fields */
+		head.mapOrig = 0;
+		head.mapLength = 0;
+		head.CMapBits = 0;
 					/* write header */
 		putthead(&head, NULL, stdout);
 					/* convert file */

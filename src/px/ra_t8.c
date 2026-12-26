@@ -1,5 +1,5 @@
 #ifndef lint
-static const char	RCSid[] = "$Id: ra_t8.c,v 2.19 2025/06/07 05:09:46 greg Exp $";
+static const char	RCSid[] = "$Id$";
 #endif
 /*
  *  ra_t8.c - program to convert between RADIANCE and
@@ -24,7 +24,7 @@ static const char	RCSid[] = "$Id: ra_t8.c,v 2.19 2025/06/07 05:09:46 greg Exp $"
 #define	 my_mapType(h)	((h)->mapType==CM_HASMAP && \
 				((h)->CMapBits==24 || (h)->CMapBits==32))
 
-#define	 taralloc(h)	(uby8 *)emalloc((h)->x*(h)->y)
+#define	 taralloc(h)	(uby8 *)emalloc((size_t)(h)->x*(h)->y)
 
 uby8  clrtab[256][3];
 extern int	samplefac;

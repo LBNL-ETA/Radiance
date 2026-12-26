@@ -1,5 +1,5 @@
 #ifndef lint
-static const char RCSid[] = "$Id: x11image.c,v 2.81 2025/06/07 05:09:46 greg Exp $";
+static const char RCSid[] = "$Id$";
 #endif
 /*
  *  x11image.c - driver for X-windows
@@ -577,7 +577,7 @@ getras(void)				/* get raster file */
 			goto fail;
 		getmono();
 	} else if ((ourvis.class == TrueColor) | (ourvis.class == DirectColor)) {
-		int  datsiz = ourvis.depth>16 ? sizeof(int32) : sizeof(int16);
+		size_t  datsiz = ourvis.depth>16 ? sizeof(int32) : sizeof(int16);
 		ourdata = (unsigned char *)malloc(datsiz*xmax*ymax);
 		if (ourdata == NULL)
 			goto fail;
