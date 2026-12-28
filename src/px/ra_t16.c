@@ -143,10 +143,10 @@ userr:
 
 static int
 getint2(			/* get a 2-byte positive integer */
-	register FILE	*fp
+	FILE	*fp
 )
 {
-	register int  b1, b2;
+	int  b1, b2;
 
 	if ((b1 = getc(fp)) == EOF || (b2 = getc(fp)) == EOF)
 		quiterr("read error");
@@ -157,8 +157,8 @@ getint2(			/* get a 2-byte positive integer */
 
 static void
 putint2(			/* put a 2-byte positive integer */
-	register int  i,
-	register FILE	*fp
+	int  i,
+	FILE	*fp
 )
 {
 	putc(i&0xff, fp);
@@ -198,7 +198,7 @@ static int
 getthead(		/* read header from input */
 	struct hdStruct  *hp,
 	char  *ip,
-	register FILE  *fp
+	FILE  *fp
 )
 {
 	int	nidbytes;
@@ -233,7 +233,7 @@ static int
 putthead(		/* write header to output */
 	struct hdStruct  *hp,
 	char  *ip,
-	register FILE  *fp
+	FILE  *fp
 )
 {
 	if (ip != NULL)
@@ -266,7 +266,7 @@ tg2ra(			/* targa file to RADIANCE file */
 {
 	COLR  *scanline;
 	unsigned char  *tarData;
-	register int  i, j;
+	int  i, j;
 					/* skip color table */
 	if (hp->mapType == CM_HASMAP)
 		fseek(stdin, (long)hp->mapLength*hp->CMapBits/8, 1);
@@ -279,8 +279,8 @@ tg2ra(			/* targa file to RADIANCE file */
 					/* convert file */
 	for (i = hp->y-1; i >= 0; i--) {
 		if (hp->dataBits == 16) {
-			register unsigned short  *dp;
-			dp = (unsigned short *)tarData + i*hp->x;
+			unsigned short  *dp;
+			dp = (unsigned short *)tarData + (size_t)i*hp->x;
 			for (j = 0; j < hp->x; j++) {
 				scanline[j][RED] = *dp>>7 & 0xf8;
 				scanline[j][GRN] = *dp>>2 & 0xf8;
@@ -288,8 +288,8 @@ tg2ra(			/* targa file to RADIANCE file */
 				dp++;
 			}
 		} else {	/* hp->dataBits == 24 */
-			register unsigned char  *dp;
-			dp = (unsigned char *)tarData + i*3*hp->x;
+			unsigned char  *dp;
+			dp = (unsigned char *)tarData + (size_t)i*3*hp->x;
 			for (j = 0; j < hp->x; j++) {
 				scanline[j][RED] = dp[2];
 				scanline[j][GRN] = dp[1];
@@ -313,7 +313,7 @@ ra2tg(			/* convert radiance to targa file */
 	struct hdStruct  *hp
 )
 {
-	register int	i, j;
+	int	i, j;
 	unsigned char  *tarData;
 	COLR	*inl;
 					/* allocate space for data */
@@ -327,9 +327,9 @@ ra2tg(			/* convert radiance to targa file */
 			shiftcolrs(inl, hp->x, bradj);
 		colrs_gambs(inl, hp->x);
 		if (hp->dataBits == 16) {
-			register unsigned short  *dp;
-			register int  v;
-			dp = (unsigned short *)tarData + j*hp->x;
+			unsigned short  *dp;
+			int  v;
+			dp = (unsigned short *)tarData + (size_t)j*hp->x;
 			for (i = 0; i < hp->x; i++) {
 				v = inl[i][RED] + (random()&7);
 				if (v > 255) v = 255;
@@ -342,8 +342,8 @@ ra2tg(			/* convert radiance to targa file */
 				*dp++ |= v>>3;
 			}
 		} else {	/* hp->dataBits == 24 */
-			register unsigned char  *dp;
-			dp = (unsigned char *)tarData + j*3*hp->x;
+			unsigned char  *dp;
+			dp = (unsigned char *)tarData + (size_t)j*3*hp->x;
 			for (i = 0; i < hp->x; i++) {
 				*dp++ = inl[i][BLU];
 				*dp++ = inl[i][GRN];
@@ -378,14 +378,14 @@ writet24(		/* write out 24-bit targa data */
 static void
 writet16(		/* write out 16-bit targa data */
 	struct hdStruct  *h,
-	register unsigned short  *d,
+	unsigned short  *d,
 	FILE  *fp
 )
 {
-	register int  cnt;
+	size_t  cnt;
 
 	if (h->dataType == IM_RGB) {		/* uncompressed */
-		for (cnt = h->x*h->y; cnt-- > 0; )
+		for (cnt = (size_t)h->x*h->y; cnt--; )
 			putint2(*d++, fp);
 		if (ferror(fp))
 			quiterr("error writing targa file");
@@ -397,13 +397,13 @@ writet16(		/* write out 16-bit targa data */
 
 static void
 readt24(		/* read in 24-bit targa data */
-	register struct hdStruct  *h,
+	struct hdStruct  *h,
 	unsigned char  *data,
 	FILE  *fp
 )
 {
-	register int  cnt, c;
-	register unsigned char  *dp;
+	int  cnt, c;
+	unsigned char  *dp;
 	int  r, g, b;
 
 	if (h->dataType == IM_RGB) {		/* uncompressed */
@@ -411,7 +411,7 @@ readt24(		/* read in 24-bit targa data */
 			goto readerr;
 		return;
 	}
-	for (dp = data; dp < data+3*h->x*h->y; ) {
+	for (dp = data; dp < data+3*(size_t)h->x*h->y; ) {
 		if ((c = getc(fp)) == EOF)
 			goto readerr;
 		cnt = (c & 0x7f) + 1;
@@ -440,21 +440,22 @@ readerr:
 
 static void
 readt16(		/* read in 16-bit targa data */
-	register struct hdStruct  *h,
+	struct hdStruct  *h,
 	unsigned short  *data,
 	FILE  *fp
 )
 {
-	register int  cnt, c;
-	register unsigned short  *dp;
+	size_t cnt;
+	int  c;
+	unsigned short  *dp;
 
 	if (h->dataType == IM_RGB) {		/* uncompressed */
 		dp = data;
-		for (cnt = h->x*h->y; cnt-- > 0; )
+		for (cnt = (size_t)h->x*h->y; cnt--; )
 			*dp++ = getint2(fp);
 		return;
 	}
-	for (dp = data; dp < data+h->x*h->y; ) {
+	for (dp = data; dp < data+(size_t)h->x*h->y; ) {
 		if ((c = getc(fp)) == EOF)
 			goto readerr;
 		cnt = (c & 0x7f) + 1;

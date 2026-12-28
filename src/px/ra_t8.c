@@ -310,7 +310,9 @@ tg2ra(			/* targa file to RADIANCE file */
 	COLR  ctab[256];
 	COLR  *scanline;
 	int  i, j;
-
+					/* check map length */
+	if (hp->mapOrig + hp->mapLength > 256)
+		quiterr("bad color table size");
 					/* get color table */
 	if ((hp->CMapBits==24 ? fread((char *)(map.c3+hp->mapOrig),
 				3*hp->mapLength,1,stdin) :
@@ -340,7 +342,7 @@ tg2ra(			/* targa file to RADIANCE file */
 					/* convert file */
 	for (i = ymax-1; i >= 0; i--) {
 		for (j = 0; j < xmax; j++)
-			copycolr(scanline[j], ctab[tarData[i*xmax+j]]);
+			copycolr(scanline[j], ctab[tarData[(size_t)i*xmax+j]]);
 		if (fwritecolrs(scanline, xmax, stdout) < 0)
 			quiterr("error writing RADIANCE file");
 	}
@@ -387,14 +389,14 @@ getmapped(		/* read in and quantize image */
 		colrs_gambs(inl, xmax);
 		if (samplefac)
 			if (dith)
-				neu_dith_colrs(tarData+y*xmax, inl, xmax);
+				neu_dith_colrs(tarData+(size_t)y*xmax, inl, xmax);
 			else
-				neu_map_colrs(tarData+y*xmax, inl, xmax);
+				neu_map_colrs(tarData+(size_t)y*xmax, inl, xmax);
 		else
 			if (dith)
-				dith_colrs(tarData+y*xmax, inl, xmax);
+				dith_colrs(tarData+(size_t)y*xmax, inl, xmax);
 			else
-				map_colrs(tarData+y*xmax, inl, xmax);
+				map_colrs(tarData+(size_t)y*xmax, inl, xmax);
 	}
 }
 
@@ -409,7 +411,7 @@ getgrey(			/* read in and convert to greyscale image */
 	int  x;
 
 	setcolrgam(gamv);
-	dp = tarData+xmax*ymax;;
+	dp = tarData + (size_t)xmax*ymax;;
 	for (y = ymax-1; y >= 0; y--) {
 		if (freadcolrs(inl, xmax, stdin) < 0)
 			quiterr("error reading Radiance input");
@@ -469,7 +471,7 @@ readtarga(		/* read in targa data */
 			goto readerr;
 		return;
 	}
-	for (dp = data; dp < data+h->x*h->y; ) {
+	for (dp = data; dp < data+(size_t)h->x*h->y; ) {
 		if ((c = getc(fp)) == EOF)
 			goto readerr;
 		cnt = (c & 0x7f) + 1;
